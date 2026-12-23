@@ -26,6 +26,14 @@ Total CPU time spent by this service.
 | ---- | ----------- | ------ | ----------------- | ------------------- |
 | cpu.mode | Breakdown of CPU usage by type. | Str: ``system``, ``user`` | Recommended | - |
 
+### systemd.service.memory.max
+
+Maximum number of bytes (memory limit) in the systemd unit's cgroup, sourced from memory.max.
+
+| Unit | Metric Type | Value Type | Stability |
+| ---- | ----------- | ---------- | --------- |
+| By | Gauge | Int | Development |
+
 ### systemd.service.memory.usage
 
 Bytes of memory in use by this service.

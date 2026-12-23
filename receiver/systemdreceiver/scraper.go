@@ -8,6 +8,7 @@ package systemdreceiver // import "github.com/open-telemetry/opentelemetry-colle
 import (
 	"context"
 	"errors"
+	"math"
 	"strings"
 	"time"
 
@@ -121,6 +122,11 @@ func (s *systemdScraper) scrapeServiceCgroup(now pcommon.Timestamp, unit *unitTu
 	if stats.Memory != nil {
 		s.mb.RecordSystemdServiceMemoryUsageDataPoint(now, int64(stats.Memory.Usage))
 		s.mb.RecordSystemdServiceMemoryUsageMaxDataPoint(now, int64(stats.Memory.MaxUsage))
+
+		// Only record when a finite limit is configured (not "max" / math.MaxUint64)
+		if stats.Memory.UsageLimit != math.MaxUint64 {
+			s.mb.RecordSystemdServiceMemoryMaxDataPoint(now, int64(stats.Memory.UsageLimit))
+		}
 	}
 
 	if stats.Pids != nil {

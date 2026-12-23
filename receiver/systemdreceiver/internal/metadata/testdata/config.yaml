@@ -4,6 +4,8 @@ all_set:
     systemd.service.cpu.time:
       enabled: true
       attributes: ["cpu.mode"]
+    systemd.service.memory.max:
+      enabled: true
     systemd.service.memory.usage:
       enabled: true
     systemd.service.memory.usage.max:
@@ -25,6 +27,8 @@ reaggregate_set:
     systemd.service.cpu.time:
       enabled: true
       attributes: []
+    systemd.service.memory.max:
+      enabled: true
     systemd.service.memory.usage:
       enabled: true
     systemd.service.memory.usage.max:
@@ -46,6 +50,8 @@ none_set:
     systemd.service.cpu.time:
       enabled: false
       attributes: ["cpu.mode"]
+    systemd.service.memory.max:
+      enabled: false
     systemd.service.memory.usage:
       enabled: false
     systemd.service.memory.usage.max:

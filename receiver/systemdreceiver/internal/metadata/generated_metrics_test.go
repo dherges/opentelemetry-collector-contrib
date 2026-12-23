@@ -88,6 +88,9 @@ func TestMetricsBuilder(t *testing.T) {
 			}
 			defaultMetricsCount++
 			allMetricsCount++
+			mb.RecordSystemdServiceMemoryMaxDataPoint(ts, 1)
+			defaultMetricsCount++
+			allMetricsCount++
 			mb.RecordSystemdServiceMemoryUsageDataPoint(ts, 1)
 			defaultMetricsCount++
 			allMetricsCount++
@@ -191,6 +194,18 @@ func TestMetricsBuilder(t *testing.T) {
 						_, ok := dp.Attributes().Get("cpu.mode")
 						assert.False(t, ok)
 					}
+				case "systemd.service.memory.max":
+					assert.False(t, validatedMetrics["systemd.service.memory.max"], "Found a duplicate in the metrics slice: systemd.service.memory.max")
+					validatedMetrics["systemd.service.memory.max"] = true
+					assert.Equal(t, pmetric.MetricTypeGauge, mi.Type())
+					assert.Equal(t, 1, mi.Gauge().DataPoints().Len())
+					assert.Equal(t, "Maximum number of bytes (memory limit) in the systemd unit's cgroup, sourced from memory.max.", mi.Description())
+					assert.Equal(t, "By", mi.Unit())
+					dp := mi.Gauge().DataPoints().At(0)
+					assert.Equal(t, start, dp.StartTimestamp())
+					assert.Equal(t, ts, dp.Timestamp())
+					assert.Equal(t, pmetric.NumberDataPointValueTypeInt, dp.ValueType())
+					assert.Equal(t, int64(1), dp.IntValue())
 				case "systemd.service.memory.usage":
 					assert.False(t, validatedMetrics["systemd.service.memory.usage"], "Found a duplicate in the metrics slice: systemd.service.memory.usage")
 					validatedMetrics["systemd.service.memory.usage"] = true

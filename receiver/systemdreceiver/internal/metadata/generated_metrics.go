@@ -111,6 +111,9 @@ var MetricsInfo = metricsInfo{
 		Name:       "systemd.service.cpu.time",
 		Attributes: []string{"cpu.mode"},
 	},
+	SystemdServiceMemoryMax: metricInfo{
+		Name: "systemd.service.memory.max",
+	},
 	SystemdServiceMemoryUsage: metricInfo{
 		Name: "systemd.service.memory.usage",
 	},
@@ -134,6 +137,7 @@ var MetricsInfo = metricsInfo{
 
 type metricsInfo struct {
 	SystemdServiceCPUTime        metricInfo
+	SystemdServiceMemoryMax      metricInfo
 	SystemdServiceMemoryUsage    metricInfo
 	SystemdServiceMemoryUsageMax metricInfo
 	SystemdServiceRestarts       metricInfo
@@ -232,6 +236,56 @@ func (m *metricSystemdServiceCPUTime) emit(metrics pmetric.MetricSlice) {
 
 func newMetricSystemdServiceCPUTime(cfg SystemdServiceCPUTimeMetricConfig) metricSystemdServiceCPUTime {
 	m := metricSystemdServiceCPUTime{config: cfg}
+
+	if cfg.Enabled {
+		m.data = pmetric.NewMetric()
+		m.init()
+	}
+	return m
+}
+
+type metricSystemdServiceMemoryMax struct {
+	data     pmetric.Metric                      // data buffer for generated metric.
+	config   SystemdServiceMemoryMaxMetricConfig // metric config provided by user.
+	capacity int                                 // max observed number of data points added to the metric.
+}
+
+// init fills systemd.service.memory.max metric with initial data.
+func (m *metricSystemdServiceMemoryMax) init() {
+	m.data.SetName("systemd.service.memory.max")
+	m.data.SetDescription("Maximum number of bytes (memory limit) in the systemd unit's cgroup, sourced from memory.max.")
+	m.data.SetUnit("By")
+	m.data.SetEmptyGauge()
+}
+
+func (m *metricSystemdServiceMemoryMax) recordDataPoint(start pcommon.Timestamp, ts pcommon.Timestamp, val int64) {
+	if !m.config.Enabled {
+		return
+	}
+	dp := m.data.Gauge().DataPoints().AppendEmpty()
+	dp.SetStartTimestamp(start)
+	dp.SetTimestamp(ts)
+	dp.SetIntValue(val)
+}
+
+// updateCapacity saves max length of data point slices that will be used for the slice capacity.
+func (m *metricSystemdServiceMemoryMax) updateCapacity() {
+	if m.data.Gauge().DataPoints().Len() > m.capacity {
+		m.capacity = m.data.Gauge().DataPoints().Len()
+	}
+}
+
+// emit appends recorded metric data to a metrics slice and prepares it for recording another set of data points.
+func (m *metricSystemdServiceMemoryMax) emit(metrics pmetric.MetricSlice) {
+	if m.config.Enabled && m.data.Gauge().DataPoints().Len() > 0 {
+		m.updateCapacity()
+		m.data.MoveTo(metrics.AppendEmpty())
+		m.init()
+	}
+}
+
+func newMetricSystemdServiceMemoryMax(cfg SystemdServiceMemoryMaxMetricConfig) metricSystemdServiceMemoryMax {
+	m := metricSystemdServiceMemoryMax{config: cfg}
 
 	if cfg.Enabled {
 		m.data = pmetric.NewMetric()
@@ -600,6 +654,7 @@ type MetricsBuilder struct {
 	resourceAttributeIncludeFilter     map[string]strmatch.Matcher
 	resourceAttributeExcludeFilter     map[string]strmatch.Matcher
 	metricSystemdServiceCPUTime        metricSystemdServiceCPUTime
+	metricSystemdServiceMemoryMax      metricSystemdServiceMemoryMax
 	metricSystemdServiceMemoryUsage    metricSystemdServiceMemoryUsage
 	metricSystemdServiceMemoryUsageMax metricSystemdServiceMemoryUsageMax
 	metricSystemdServiceRestarts       metricSystemdServiceRestarts
@@ -632,6 +687,7 @@ func NewMetricsBuilder(mbc MetricsBuilderConfig, settings receiver.Settings, opt
 		metricsBuffer:                      pmetric.NewMetrics(),
 		buildInfo:                          settings.BuildInfo,
 		metricSystemdServiceCPUTime:        newMetricSystemdServiceCPUTime(mbc.Metrics.SystemdServiceCPUTime),
+		metricSystemdServiceMemoryMax:      newMetricSystemdServiceMemoryMax(mbc.Metrics.SystemdServiceMemoryMax),
 		metricSystemdServiceMemoryUsage:    newMetricSystemdServiceMemoryUsage(mbc.Metrics.SystemdServiceMemoryUsage),
 		metricSystemdServiceMemoryUsageMax: newMetricSystemdServiceMemoryUsageMax(mbc.Metrics.SystemdServiceMemoryUsageMax),
 		metricSystemdServiceRestarts:       newMetricSystemdServiceRestarts(mbc.Metrics.SystemdServiceRestarts),
@@ -717,6 +773,7 @@ func (mb *MetricsBuilder) EmitForResource(options ...ResourceMetricsOption) {
 	ils.Scope().SetVersion(mb.buildInfo.Version)
 	ils.Metrics().EnsureCapacity(mb.metricsCapacity)
 	mb.metricSystemdServiceCPUTime.emit(ils.Metrics())
+	mb.metricSystemdServiceMemoryMax.emit(ils.Metrics())
 	mb.metricSystemdServiceMemoryUsage.emit(ils.Metrics())
 	mb.metricSystemdServiceMemoryUsageMax.emit(ils.Metrics())
 	mb.metricSystemdServiceRestarts.emit(ils.Metrics())
@@ -757,6 +814,11 @@ func (mb *MetricsBuilder) Emit(options ...ResourceMetricsOption) pmetric.Metrics
 // RecordSystemdServiceCPUTimeDataPoint adds a data point to systemd.service.cpu.time metric.
 func (mb *MetricsBuilder) RecordSystemdServiceCPUTimeDataPoint(ts pcommon.Timestamp, val int64, cpuModeAttributeValue AttributeCPUMode) {
 	mb.metricSystemdServiceCPUTime.recordDataPoint(mb.startTime, ts, val, cpuModeAttributeValue.String())
+}
+
+// RecordSystemdServiceMemoryMaxDataPoint adds a data point to systemd.service.memory.max metric.
+func (mb *MetricsBuilder) RecordSystemdServiceMemoryMaxDataPoint(ts pcommon.Timestamp, val int64) {
+	mb.metricSystemdServiceMemoryMax.recordDataPoint(mb.startTime, ts, val)
 }
 
 // RecordSystemdServiceMemoryUsageDataPoint adds a data point to systemd.service.memory.usage metric.

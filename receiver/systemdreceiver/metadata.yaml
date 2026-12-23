@@ -52,6 +52,14 @@ metrics:
     unit: us
     attributes: [cpu.mode]
 
+  systemd.service.memory.max:
+    description: Maximum number of bytes (memory limit) in the systemd unit's cgroup, sourced from memory.max.
+    enabled: true
+    stability: development
+    unit: By
+    gauge:
+      value_type: int
+
   systemd.service.memory.usage:
     description: Bytes of memory in use by this service.
     enabled: true

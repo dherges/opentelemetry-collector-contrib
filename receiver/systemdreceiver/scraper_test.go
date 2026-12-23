@@ -186,6 +186,7 @@ func TestScraperScrape(t *testing.T) {
 			config: func() *Config {
 				cfg := createDefaultDisabledConfig()
 				cfg.MetricsBuilderConfig.Metrics.SystemdServiceCPUTime.Enabled = true
+				cfg.MetricsBuilderConfig.Metrics.SystemdServiceMemoryMax.Enabled = true
 				cfg.MetricsBuilderConfig.Metrics.SystemdServiceMemoryUsage.Enabled = true
 				cfg.MetricsBuilderConfig.Metrics.SystemdServiceMemoryUsageMax.Enabled = true
 				cfg.MetricsBuilderConfig.Metrics.SystemdServiceTasksCurrent.Enabled = true
@@ -214,6 +215,7 @@ func TestScraperScrape(t *testing.T) {
 			desc: "With rootless cgroups and unbounded pids.max",
 			config: func() *Config {
 				cfg := createDefaultDisabledConfig()
+				cfg.MetricsBuilderConfig.Metrics.SystemdServiceMemoryMax.Enabled = true
 				cfg.MetricsBuilderConfig.Metrics.SystemdServiceTasksCurrent.Enabled = true
 				cfg.MetricsBuilderConfig.Metrics.SystemdServiceTasksMax.Enabled = true
 				return cfg
@@ -277,6 +279,7 @@ func createDefaultDisabledConfig() *Config {
 	cfg := createDefaultConfig().(*Config)
 	cfg.MetricsBuilderConfig.Metrics.SystemdUnitState.Enabled = false
 	cfg.MetricsBuilderConfig.Metrics.SystemdServiceCPUTime.Enabled = false
+	cfg.MetricsBuilderConfig.Metrics.SystemdServiceMemoryMax.Enabled = false
 	cfg.MetricsBuilderConfig.Metrics.SystemdServiceMemoryUsage.Enabled = false
 	cfg.MetricsBuilderConfig.Metrics.SystemdServiceMemoryUsageMax.Enabled = false
 	cfg.MetricsBuilderConfig.Metrics.SystemdServiceTasksCurrent.Enabled = false

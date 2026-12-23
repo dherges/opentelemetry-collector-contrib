@@ -57,6 +57,26 @@ func (ms *SystemdServiceCPUTimeMetricConfig) Validate() error {
 	return nil
 }
 
+// SystemdServiceMemoryMaxMetricConfig provides config for the systemd.service.memory.max metric.
+type SystemdServiceMemoryMaxMetricConfig struct {
+	Enabled          bool `mapstructure:"enabled"`
+	enabledSetByUser bool
+}
+
+func (ms *SystemdServiceMemoryMaxMetricConfig) Unmarshal(parser *confmap.Conf) error {
+	if parser == nil {
+		return nil
+	}
+
+	err := parser.Unmarshal(ms)
+	if err != nil {
+		return err
+	}
+
+	ms.enabledSetByUser = parser.IsSet("enabled")
+	return nil
+}
+
 // SystemdServiceMemoryUsageMetricConfig provides config for the systemd.service.memory.usage metric.
 type SystemdServiceMemoryUsageMetricConfig struct {
 	Enabled          bool `mapstructure:"enabled"`
@@ -208,6 +228,7 @@ func (ms *SystemdUnitStateMetricConfig) Validate() error {
 // MetricsConfig provides config for systemd metrics.
 type MetricsConfig struct {
 	SystemdServiceCPUTime        SystemdServiceCPUTimeMetricConfig        `mapstructure:"systemd.service.cpu.time"`
+	SystemdServiceMemoryMax      SystemdServiceMemoryMaxMetricConfig      `mapstructure:"systemd.service.memory.max"`
 	SystemdServiceMemoryUsage    SystemdServiceMemoryUsageMetricConfig    `mapstructure:"systemd.service.memory.usage"`
 	SystemdServiceMemoryUsageMax SystemdServiceMemoryUsageMaxMetricConfig `mapstructure:"systemd.service.memory.usage.max"`
 	SystemdServiceRestarts       SystemdServiceRestartsMetricConfig       `mapstructure:"systemd.service.restarts"`
@@ -222,6 +243,9 @@ func DefaultMetricsConfig() MetricsConfig {
 			Enabled:             true,
 			AggregationStrategy: AggregationStrategySum,
 			EnabledAttributes:   []SystemdServiceCPUTimeMetricAttributeKey{SystemdServiceCPUTimeMetricAttributeKeyCPUMode},
+		},
+		SystemdServiceMemoryMax: SystemdServiceMemoryMaxMetricConfig{
+			Enabled: true,
 		},
 		SystemdServiceMemoryUsage: SystemdServiceMemoryUsageMetricConfig{
 			Enabled: true,

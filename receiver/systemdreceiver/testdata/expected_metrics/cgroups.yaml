@@ -27,6 +27,13 @@ resourceMetrics:
                   timeUnixNano: "2000000"
               isMonotonic: true
             unit: us
+          - description: Maximum number of bytes (memory limit) in the systemd unit's cgroup, sourced from memory.max.
+            name: systemd.service.memory.max
+            gauge:
+              dataPoints:
+                - asInt: "4294967296"
+                  timeUnixNano: "2000000"
+            unit: 'By'
           - description: Bytes of memory in use by this service.
             name: systemd.service.memory.usage
             sum:
